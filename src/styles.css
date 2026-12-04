@@ -266,8 +266,8 @@ a:hover {
   min-height: 0;
   overflow: hidden;
   background:
-    radial-gradient(circle at 20% 20%, rgba(41, 173, 255, 0.12), transparent 45%),
-    radial-gradient(circle at 80% 75%, rgba(126, 37, 83, 0.25), transparent 50%),
+    linear-gradient(90deg, rgba(11, 16, 37, 0.72), transparent 42%),
+    url('/sp-wallpaper.png') 55% center / cover no-repeat,
     var(--p-navy);
 }
 
@@ -965,6 +965,15 @@ a:hover {
 }
 
 /* ==================== MOBILE (< 768px) ==================== */
+@media (max-width: 767px) and (orientation: portrait) {
+  .desktop-area {
+    background:
+      linear-gradient(var(--p-navy) 32%, transparent 55%),
+      url('/sp-wallpaper.png') 56% bottom / auto 68% no-repeat,
+      var(--p-navy);
+  }
+}
+
 @media (max-width: 767px) {
   .os-shell {
     padding: 4px;

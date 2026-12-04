@@ -94,6 +94,7 @@ export function createRoomScene(opts: {
   const offCanvas = document.createElement('canvas');
   const offCtx = offCanvas.getContext('2d')!;
   const visCtx = canvas.getContext('2d')!;
+  const portrait = new Image();
 
   let phase: DayPhase = getInitialPhase();
   let time = 0;
@@ -287,7 +288,7 @@ export function createRoomScene(opts: {
   }
 
   function drawRightWallProps(ctx: CanvasRenderingContext2D, sx: number): void {
-    const { W, deskY, monitor } = layout;
+    const { W, monitor } = layout;
     const availW = W - sx - 8;
     if (availW < 36) return;
 
@@ -327,30 +328,23 @@ export function createRoomScene(opts: {
     // Knobs
     rect(ctx, oscX + 14, oscY + 3, 2, 2, P.dgray);
     rect(ctx, oscX + 14, oscY + 7, 2, 2, P.red);
+  }
 
-    // RISC-V Poster below shelf if room
-    const posterY = shelfY + 11;
-    const posterH = Math.min(30, deskY - posterY - 8);
-    if (posterH >= 20) {
-      const posterW = Math.min(34, shelfW - 6);
-      const posterX = sx + 4;
-      rect(ctx, posterX, posterY, posterW, posterH, P.black);
-      rect(ctx, posterX + 1, posterY + 1, posterW - 2, posterH - 2, P.navy);
-      outlineRect(ctx, posterX + 2, posterY + 2, posterW - 4, posterH - 4, P.yellow);
-      // Stylized chip icon inside poster
-      const chipX = posterX + Math.floor(posterW / 2) - 5;
-      const chipY = posterY + 5;
-      rect(ctx, chipX, chipY, 10, 10, P.blue);
-      rect(ctx, chipX + 2, chipY + 2, 6, 6, P.yellow);
-      rect(ctx, chipX + 4, chipY + 4, 2, 2, P.navy);
-      // Pins
-      for (let p = 1; p < 9; p += 3) {
-        rect(ctx, chipX - 2, chipY + p, 2, 1, P.lgray);
-        rect(ctx, chipX + 10, chipY + p, 2, 1, P.lgray);
-      }
-      // "RV32" tiny bars
-      rect(ctx, posterX + 6, posterY + posterH - 6, posterW - 12, 2, P.white);
-    }
+  function drawWallPortrait(ctx: CanvasRenderingContext2D): void {
+    if (!portrait.naturalWidth) return;
+
+    const { W, deskY, monitor, shelfX } = layout;
+    const x = shelfX === null ? monitor.x + monitor.w + 8 : shelfX + 4;
+    const y = monitor.y + (shelfX === null ? 10 : 35);
+    const aspect = portrait.naturalWidth / portrait.naturalHeight;
+    const w = Math.min(36, W - x - 8, Math.floor((deskY - y - 14) * aspect));
+    if (w < 16) return;
+    const h = Math.round(w / aspect);
+
+    rect(ctx, x - 3, y - 3, w + 6, h + 6, P.black);
+    rect(ctx, x - 2, y - 2, w + 4, h + 4, P.brown);
+    rect(ctx, x - 2, y - 2, w + 4, 1, P.peach);
+    ctx.drawImage(portrait, x, y, w, h);
   }
 
   function drawMonitor(ctx: CanvasRenderingContext2D): void {
@@ -604,9 +598,10 @@ export function createRoomScene(opts: {
       outlineRect(offCtx, cx - Math.floor(rugW / 2) + 2, rugY + 2, rugW - 4, rugH - 4, P.orange);
     }
 
-    // Window (left) & Shelf/Poster (right)
+    // Window (left) and shelf and portrait (right)
     if (windowBox) drawWindowProp(offCtx, windowBox);
     if (shelfX !== null) drawRightWallProps(offCtx, shelfX);
+    drawWallPortrait(offCtx);
 
     // Day/night room atmosphere tint over wall before glowing monitor & desk lamp
     offCtx.fillStyle = cfg.roomOverlay;
@@ -701,6 +696,8 @@ export function createRoomScene(opts: {
   windowBtn.addEventListener('pointerenter', onWindowEnter);
   windowBtn.addEventListener('pointerleave', onWindowLeave);
   windowBtn.addEventListener('click', onWindowClick);
+  portrait.addEventListener('load', render, { once: true });
+  portrait.src = './sp-frame.png';
 
   syncCanvasSize();
   render();
@@ -774,6 +771,7 @@ export function createRoomScene(opts: {
     },
     destroy() {
       loop.stop();
+      portrait.removeEventListener('load', render);
       window.removeEventListener('resize', onResize);
       monitorBtn.removeEventListener('pointerenter', onMonitorEnter);
       monitorBtn.removeEventListener('pointerleave', onMonitorLeave);
