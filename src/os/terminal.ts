@@ -3,6 +3,8 @@ import { EDUCATION, ENTRIES, ENTRY_BY_ID, Entry, PROFILE, SKILLS } from '../data
 export interface TerminalOptions {
   onOpen: (id: string) => void;
   onExit: () => void;
+  onUnlockPhotos: (password: string) => Promise<boolean>;
+  onLockPhotos: () => void;
 }
 
 interface VFile {
@@ -250,7 +252,7 @@ const COMMAND_NAMES = [
   'mkdir', 'touch', 'rm', 'cp', 'mv', 'grep', 'wc', 'head', 'tail', 'find',
   'echo', 'set', 'print', 'source', 'exec', 'memstat', 'framesize',
   'my_ls', 'my_cd', 'my_mkdir', 'my_touch',
-  'env', 'export', 'uname', 'date', 'history', 'whoami', 'neofetch', 'clear', 'quit', 'exit',
+  'env', 'export', 'uname', 'date', 'history', 'whoami', 'neofetch', 'clear', 'quit', 'exit', 'unlock', 'lock',
 ];
 
 function isAlphanum(s: string): boolean {
@@ -334,6 +336,7 @@ export function buildTerminalApp(opts: TerminalOptions): HTMLElement {
 
   const history: string[] = [];
   let histIdx = -1;
+  let inputMode: 'command' | 'password' | 'unlocking' = 'command';
 
   const formatPromptPath = (path: string): string => {
     if (path === HOME_PATH) return '~';
@@ -342,7 +345,17 @@ export function buildTerminalApp(opts: TerminalOptions): HTMLElement {
   };
 
   const updatePrompt = () => {
-    prompt.textContent = `hugh@soc:${formatPromptPath(cwd)}$`;
+    if (inputMode === 'password') prompt.textContent = 'Photo password:';
+    else if (inputMode === 'unlocking') prompt.textContent = 'Unlocking photos…';
+    else prompt.textContent = `hugh@soc:${formatPromptPath(cwd)}$`;
+  };
+
+  const setInputMode = (mode: typeof inputMode) => {
+    inputMode = mode;
+    input.type = mode === 'command' ? 'text' : 'password';
+    input.readOnly = mode === 'unlocking';
+    input.setAttribute('aria-label', mode === 'command' ? 'Terminal command input' : 'Photo password');
+    updatePrompt();
   };
   updatePrompt();
 
@@ -771,6 +784,7 @@ export function buildTerminalApp(opts: TerminalOptions): HTMLElement {
       print('  cat, head [-n N], tail [-n N], wc, grep [-i] <pat> [file]');
       print('  mkdir, touch, cp <src> <dst>, mv <src> <dst>, rm [-r] <target>');
       print('  echo, env, export K=V, uname -a, date, whoami, neofetch, history');
+      print('  unlock / lock - show or hide the private photos');
       print('  Operators: cmd1 ; cmd2  |  cmd1 && cmd2  |  cmd1 | cmd2  |  > / >>');
       print('');
       print('PORTED C OS PROJECT (mysh) COMMANDS:', 'is-info');
@@ -1390,6 +1404,11 @@ export function buildTerminalApp(opts: TerminalOptions): HTMLElement {
 
   const runCommand = (raw: string) => {
     const trimmed = raw.trim();
+    const command = trimmed.toLowerCase();
+    if (/^unlock\b/i.test(trimmed) && command !== 'unlock') {
+      print('Type unlock by itself and enter the password at the prompt.', 'is-info');
+      return;
+    }
     print(`hugh@soc:${formatPromptPath(cwd)}$ ${trimmed}`, 'is-cmd');
     if (!trimmed) return;
 
@@ -1397,6 +1416,15 @@ export function buildTerminalApp(opts: TerminalOptions): HTMLElement {
     histIdx = history.length;
     schedulerStepGuard = 0;
 
+    if (command === 'unlock') {
+      setInputMode('password');
+      return;
+    }
+    if (command === 'lock') {
+      opts.onLockPhotos();
+      print('Photos locked.', 'is-info');
+      return;
+    }
     executeChainLine(trimmed);
   };
 
@@ -1456,14 +1484,38 @@ export function buildTerminalApp(opts: TerminalOptions): HTMLElement {
     }
   };
 
-  inputRow.addEventListener('submit', (e) => {
+  inputRow.addEventListener('submit', async (e) => {
     e.preventDefault();
     const val = input.value;
     input.value = '';
-    runCommand(val);
+    if (inputMode === 'command') {
+      runCommand(val);
+    } else if (inputMode === 'password' && val) {
+      setInputMode('unlocking');
+      try {
+        if (await opts.onUnlockPhotos(val)) {
+          print('Photos unlocked. Close Terminal to see the wallpaper.', 'is-info');
+        } else {
+          print('Incorrect password. Type unlock to try again.', 'is-err');
+        }
+      } catch (error) {
+        print(error instanceof Error ? error.message : 'Could not unlock the photos.', 'is-err');
+      } finally {
+        setInputMode('command');
+      }
+    }
   });
 
   input.addEventListener('keydown', (e) => {
+    if (inputMode !== 'command') {
+      if (e.key === 'Escape' && inputMode === 'password') {
+        e.preventDefault();
+        e.stopPropagation();
+        input.value = '';
+        setInputMode('command');
+      }
+      return;
+    }
     if (e.key === 'Tab') {
       e.preventDefault();
       handleTabComplete();

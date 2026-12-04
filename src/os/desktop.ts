@@ -11,6 +11,7 @@ export interface DesktopController {
   hide(): void;
   openItem(id: string): void;
   closeAllWindows(): void;
+  setWallpaper(url: string | null): void;
   destroy(): void;
 }
 
@@ -27,6 +28,8 @@ export function createDesktop(opts: {
   reducedMotion: boolean;
   onExit: () => void;
   onRouteChange: (openId: string | null) => void;
+  onUnlockPhotos: (password: string) => Promise<boolean>;
+  onLockPhotos: () => void;
 }): DesktopController {
   const shell = document.createElement('div');
   shell.className = 'os-shell';
@@ -299,6 +302,8 @@ export function createDesktop(opts: {
         content: buildTerminalApp({
           onOpen: (target) => openItem(target),
           onExit: () => wm.close('terminal'),
+          onUnlockPhotos: opts.onUnlockPhotos,
+          onLockPhotos: opts.onLockPhotos,
         }),
       });
       return;
@@ -332,6 +337,11 @@ export function createDesktop(opts: {
       suppressRouteSync = true;
       wm.closeAll();
       suppressRouteSync = false;
+    },
+    setWallpaper(url) {
+      desktopArea.classList.toggle('has-private-wallpaper', url !== null);
+      if (url) desktopArea.style.setProperty('--private-wallpaper', `url("${url}")`);
+      else desktopArea.style.removeProperty('--private-wallpaper');
     },
     destroy() {
       window.clearInterval(clockInterval);

@@ -1,6 +1,7 @@
 import './styles.css';
 import { ENTRY_BY_ID } from './data/resume';
 import { createDesktop } from './os/desktop';
+import { decryptPrivatePhotos, PrivatePhotos, releasePrivatePhotos } from './private-photos';
 import { createRoomScene } from './scene/room';
 
 type AppState = 'ROOM' | 'ZOOM_IN' | 'BOOT' | 'DESKTOP' | 'ZOOM_OUT';
@@ -52,6 +53,33 @@ async function bootstrap(): Promise<void> {
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let state: AppState = 'ROOM';
+  let privatePhotos: PrivatePhotos | null = null;
+  let unlockAttempt = 0;
+
+  const setPrivatePhotos = (photos: PrivatePhotos | null) => {
+    if (privatePhotos === photos) return;
+    desktop.setWallpaper(photos?.wallpaperUrl ?? null);
+    room.setPortrait(photos?.portrait ?? null);
+    if (privatePhotos) releasePrivatePhotos(privatePhotos);
+    privatePhotos = photos;
+  };
+
+  const unlockPhotos = async (password: string): Promise<boolean> => {
+    const attempt = ++unlockAttempt;
+    const photos = await decryptPrivatePhotos(password);
+    if (attempt !== unlockAttempt) {
+      if (photos) releasePrivatePhotos(photos);
+      throw new Error('Photo unlock canceled.');
+    }
+    if (!photos) return false;
+    setPrivatePhotos(photos);
+    return true;
+  };
+
+  const lockPhotos = () => {
+    unlockAttempt++;
+    setPrivatePhotos(null);
+  };
 
   const enterDesktop = async (opts: { animate: boolean; openId: string | null; skipBoot: boolean }) => {
     if (state === 'ZOOM_IN' || state === 'BOOT') return;
@@ -107,6 +135,8 @@ async function bootstrap(): Promise<void> {
   const desktop = createDesktop({
     container: appRoot,
     reducedMotion,
+    onUnlockPhotos: unlockPhotos,
+    onLockPhotos: lockPhotos,
     onExit: () => {
       void exitToRoom(true);
     },
@@ -115,6 +145,8 @@ async function bootstrap(): Promise<void> {
       setHashQuiet(openId ? `#/open/${openId}` : '#/desktop');
     },
   });
+
+  window.addEventListener('pagehide', lockPhotos);
 
   // Handle initial route
   const initial = parseHash();
