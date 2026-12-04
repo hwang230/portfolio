@@ -4,9 +4,12 @@ export interface ManagedWindow {
   el: HTMLElement;
   body: HTMLElement;
   minimized: boolean;
+  maximized: boolean;
   close(): void;
   focus(): void;
   setMinimized(min: boolean): void;
+  setMaximized(max: boolean): void;
+  toggleMaximized(): void;
 }
 
 export interface OpenWindowOptions {
@@ -113,11 +116,14 @@ export function createWindowManager(
       const w = Math.min(opts.width ?? 980, maxW);
       const h = Math.min(opts.height ?? 620, maxH);
 
+      let savedRect = { left: 130, top: 18, width: w, height: h };
+
       if (!isMobile()) {
         const offset = (cascadeIdx % 6) * 26;
         cascadeIdx++;
         const left = Math.max(12, Math.min(130 + offset, Math.max(12, layer.clientWidth - w - 12)));
         const top = Math.max(10, Math.min(18 + offset, Math.max(10, layer.clientHeight - h - 12)));
+        savedRect = { left, top, width: w, height: h };
         el.style.width = `${w}px`;
         el.style.height = `${h}px`;
         el.style.left = `${left}px`;
@@ -141,6 +147,13 @@ export function createWindowManager(
       minBtn.setAttribute('aria-label', `Minimize ${opts.title}`);
       minBtn.textContent = '_';
 
+      const maxBtn = document.createElement('button');
+      maxBtn.type = 'button';
+      maxBtn.className = 'os-win-btn is-max';
+      maxBtn.title = 'Maximize / Restore';
+      maxBtn.setAttribute('aria-label', `Maximize ${opts.title}`);
+      maxBtn.textContent = '□';
+
       const closeBtn = document.createElement('button');
       closeBtn.type = 'button';
       closeBtn.className = 'os-win-btn is-close';
@@ -148,14 +161,23 @@ export function createWindowManager(
       closeBtn.setAttribute('aria-label', `Close ${opts.title}`);
       closeBtn.textContent = 'X';
 
-      actions.append(minBtn, closeBtn);
+      actions.append(minBtn, maxBtn, closeBtn);
       titlebar.append(titleSpan, actions);
 
       const body = document.createElement('div');
       body.className = 'os-win-body';
       body.appendChild(opts.content);
 
-      el.append(titlebar, body);
+      // Resize handles (right edge, bottom edge, bottom-right pixel corner grip)
+      const resE = document.createElement('div');
+      resE.className = 'os-win-resize os-win-resize-e';
+      const resS = document.createElement('div');
+      resS.className = 'os-win-resize os-win-resize-s';
+      const resSE = document.createElement('div');
+      resSE.className = 'os-win-resize os-win-resize-se';
+      resSE.title = 'Drag to resize';
+
+      el.append(titlebar, body, resE, resS, resSE);
       layer.appendChild(el);
 
       const win: ManagedWindow = {
@@ -164,6 +186,7 @@ export function createWindowManager(
         el,
         body,
         minimized: false,
+        maximized: false,
         close: () => close(opts.id),
         focus: () => focus(opts.id),
         setMinimized: (min: boolean) => {
@@ -178,6 +201,34 @@ export function createWindowManager(
           }
           onChange();
         },
+        setMaximized: (max: boolean) => {
+          if (isMobile() || win.maximized === max) return;
+          if (max) {
+            savedRect = {
+              left: parseFloat(el.style.left) || el.offsetLeft,
+              top: parseFloat(el.style.top) || el.offsetTop,
+              width: parseFloat(el.style.width) || el.offsetWidth,
+              height: parseFloat(el.style.height) || el.offsetHeight,
+            };
+            win.maximized = true;
+            el.classList.add('is-maximized');
+            maxBtn.textContent = '❐';
+            maxBtn.title = 'Restore window size';
+          } else {
+            win.maximized = false;
+            el.classList.remove('is-maximized');
+            el.style.left = `${savedRect.left}px`;
+            el.style.top = `${savedRect.top}px`;
+            el.style.width = `${savedRect.width}px`;
+            el.style.height = `${savedRect.height}px`;
+            maxBtn.textContent = '□';
+            maxBtn.title = 'Maximize';
+          }
+          focus(opts.id);
+        },
+        toggleMaximized: () => {
+          win.setMaximized(!win.maximized);
+        },
       };
 
       zCounter++;
@@ -186,19 +237,26 @@ export function createWindowManager(
       focusedId = opts.id;
       updateFocusedClasses();
 
-      // Pointer drag on titlebar (disabled on mobile)
+      el.addEventListener('pointerdown', () => {
+        if (focusedId !== opts.id) focus(opts.id);
+      });
+
+      // Double-click titlebar to maximize / restore
+      titlebar.addEventListener('dblclick', (e) => {
+        if (isMobile()) return;
+        if ((e.target as HTMLElement).closest('button')) return;
+        win.toggleMaximized();
+      });
+
+      // Pointer drag on titlebar (disabled on mobile or when maximized)
       let dragPointerId: number | null = null;
       let startX = 0;
       let startY = 0;
       let startLeft = 0;
       let startTop = 0;
 
-      el.addEventListener('pointerdown', () => {
-        if (focusedId !== opts.id) focus(opts.id);
-      });
-
       titlebar.addEventListener('pointerdown', (e) => {
-        if (isMobile()) return;
+        if (isMobile() || win.maximized) return;
         if ((e.target as HTMLElement).closest('button')) return;
         dragPointerId = e.pointerId;
         startX = e.clientX;
@@ -209,7 +267,7 @@ export function createWindowManager(
       });
 
       titlebar.addEventListener('pointermove', (e) => {
-        if (dragPointerId !== e.pointerId || isMobile()) return;
+        if (dragPointerId !== e.pointerId || isMobile() || win.maximized) return;
         const dx = e.clientX - startX;
         const dy = e.clientY - startY;
         const maxLeft = Math.max(0, layer.clientWidth - 80);
@@ -230,9 +288,66 @@ export function createWindowManager(
       titlebar.addEventListener('pointerup', endDrag);
       titlebar.addEventListener('pointercancel', endDrag);
 
+      // Pointer resize on right/bottom/corner handles
+      const bindResize = (handle: HTMLElement, resizeX: boolean, resizeY: boolean) => {
+        let rPid: number | null = null;
+        let rx0 = 0;
+        let ry0 = 0;
+        let rw0 = 0;
+        let rh0 = 0;
+        let rLeft = 0;
+        let rTop = 0;
+
+        handle.addEventListener('pointerdown', (e) => {
+          if (isMobile() || win.maximized) return;
+          e.stopPropagation();
+          focus(opts.id);
+          rPid = e.pointerId;
+          rx0 = e.clientX;
+          ry0 = e.clientY;
+          rw0 = el.offsetWidth;
+          rh0 = el.offsetHeight;
+          rLeft = parseFloat(el.style.left) || el.offsetLeft;
+          rTop = parseFloat(el.style.top) || el.offsetTop;
+          handle.setPointerCapture(e.pointerId);
+        });
+
+        handle.addEventListener('pointermove', (e) => {
+          if (rPid !== e.pointerId || isMobile() || win.maximized) return;
+          if (resizeX) {
+            const availW = Math.max(320, layer.clientWidth - Math.max(0, rLeft) - 4);
+            const nextW = Math.max(320, Math.min(availW, rw0 + (e.clientX - rx0)));
+            el.style.width = `${nextW}px`;
+          }
+          if (resizeY) {
+            const availH = Math.max(220, layer.clientHeight - Math.max(0, rTop) - 4);
+            const nextH = Math.max(220, Math.min(availH, rh0 + (e.clientY - ry0)));
+            el.style.height = `${nextH}px`;
+          }
+        });
+
+        const endResize = (e: PointerEvent) => {
+          if (rPid !== e.pointerId) return;
+          rPid = null;
+          if (handle.hasPointerCapture(e.pointerId)) {
+            handle.releasePointerCapture(e.pointerId);
+          }
+        };
+        handle.addEventListener('pointerup', endResize);
+        handle.addEventListener('pointercancel', endResize);
+      };
+
+      bindResize(resE, true, false);
+      bindResize(resS, false, true);
+      bindResize(resSE, true, true);
+
       minBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         win.setMinimized(true);
+      });
+      maxBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        win.toggleMaximized();
       });
       closeBtn.addEventListener('click', (e) => {
         e.stopPropagation();

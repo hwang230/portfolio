@@ -294,8 +294,8 @@ export function createDesktop(opts: {
       wm.open({
         id: 'terminal',
         title: 'TERMINAL',
-        width: 680,
-        height: 440,
+        width: 860,
+        height: 560,
         content: buildTerminalApp({
           onOpen: (target) => openItem(target),
           onExit: () => wm.close('terminal'),

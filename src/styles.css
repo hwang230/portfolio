@@ -461,6 +461,67 @@ a:hover {
   display: none;
 }
 
+.os-window.is-maximized {
+  left: 0 !important;
+  top: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  box-shadow: none;
+}
+
+.os-window.is-maximized .os-win-titlebar {
+  cursor: default;
+}
+
+.os-window.is-maximized .os-win-resize {
+  display: none;
+}
+
+.os-win-resize {
+  position: absolute;
+  z-index: 25;
+  touch-action: none;
+}
+
+.os-win-resize-e {
+  top: 32px;
+  right: 0;
+  bottom: 14px;
+  width: 6px;
+  cursor: ew-resize;
+}
+
+.os-win-resize-s {
+  left: 0;
+  right: 14px;
+  bottom: 0;
+  height: 6px;
+  cursor: ns-resize;
+}
+
+.os-win-resize-se {
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  cursor: nwse-resize;
+  background:
+    linear-gradient(
+      135deg,
+      transparent 0%,
+      transparent 45%,
+      var(--p-lgray) 45%,
+      var(--p-lgray) 58%,
+      transparent 58%,
+      transparent 72%,
+      var(--p-yellow) 72%,
+      var(--p-yellow) 86%,
+      transparent 86%
+    );
+}
+
 .os-win-titlebar {
   display: flex;
   align-items: center;
@@ -940,6 +1001,11 @@ a:hover {
 
   .os-win-titlebar {
     cursor: default;
+  }
+
+  .os-win-btn.is-max,
+  .os-win-resize {
+    display: none;
   }
 
   .os-win-body {
