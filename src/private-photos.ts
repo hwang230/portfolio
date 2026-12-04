@@ -8,12 +8,14 @@ const IV_BYTES = 12;
 const PBKDF2_ITERATIONS = 600_000;
 const ENTRY_COMMAND_HASH = 'DxEq8KBBjE/YdVqU57NsLJKApEXv5i2rfayrrIBgSLc=';
 
-export async function matchesPrivatePhotoCommand(command: string): Promise<boolean> {
+export async function resolvePrivatePhotoCommand(command: string): Promise<string | null> {
   const subtle = globalThis.crypto?.subtle;
-  if (!subtle) return false;
+  if (!subtle) return null;
 
-  const hash = await subtle.digest('SHA-256', new TextEncoder().encode(command));
-  return btoa(String.fromCharCode(...new Uint8Array(hash))) === ENTRY_COMMAND_HASH;
+  // The encrypted bundle uses the original spelling as part of its key.
+  const canonical = command.toLowerCase().replace(/^display_/, 'dislpay_');
+  const hash = await subtle.digest('SHA-256', new TextEncoder().encode(canonical));
+  return btoa(String.fromCharCode(...new Uint8Array(hash))) === ENTRY_COMMAND_HASH ? canonical : null;
 }
 
 export async function decryptPrivatePhotos(command: string, password: string): Promise<PrivatePhotos | null> {

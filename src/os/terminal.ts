@@ -1,5 +1,5 @@
 import { EDUCATION, ENTRIES, ENTRY_BY_ID, Entry, PROFILE, SKILLS } from '../data/resume';
-import { matchesPrivatePhotoCommand } from '../private-photos';
+import { resolvePrivatePhotoCommand } from '../private-photos';
 
 export interface TerminalOptions {
   onOpen: (id: string) => void;
@@ -329,6 +329,8 @@ export function buildTerminalApp(opts: TerminalOptions): HTMLElement {
   input.type = 'text';
   input.className = 'term-input';
   input.autocomplete = 'off';
+  input.setAttribute('autocapitalize', 'none');
+  input.setAttribute('autocorrect', 'off');
   input.spellcheck = false;
   input.setAttribute('aria-label', 'Terminal command input');
 
@@ -1406,14 +1408,14 @@ export function buildTerminalApp(opts: TerminalOptions): HTMLElement {
 
   const runCommand = async (raw: string) => {
     const trimmed = raw.trim();
-    if (/^[a-z][a-z0-9_]*$/.test(trimmed) && !COMMAND_NAMES.includes(trimmed)) {
+    if (/^[a-z][a-z0-9_]*$/i.test(trimmed) && !COMMAND_NAMES.includes(trimmed.toLowerCase())) {
       input.readOnly = true;
-      const matches = await matchesPrivatePhotoCommand(trimmed).finally(() => {
+      const photoCommand = await resolvePrivatePhotoCommand(trimmed).finally(() => {
         input.readOnly = false;
       });
-      if (matches) {
+      if (photoCommand) {
         if (!opts.onLockPhotos()) {
-          privateCommand = trimmed;
+          privateCommand = photoCommand;
           setInputMode('password');
         }
         return;

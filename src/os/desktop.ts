@@ -302,7 +302,12 @@ export function createDesktop(opts: {
         content: buildTerminalApp({
           onOpen: (target) => openItem(target),
           onExit: () => wm.close('terminal'),
-          onUnlockPhotos: opts.onUnlockPhotos,
+          onUnlockPhotos: async (command, password) => {
+            const terminal = wm.get('terminal');
+            const unlocked = await opts.onUnlockPhotos(command, password);
+            if (unlocked && terminal && wm.get('terminal') === terminal) terminal.setMinimized(true);
+            return unlocked;
+          },
           onLockPhotos: opts.onLockPhotos,
         }),
       });
