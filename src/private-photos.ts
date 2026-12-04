@@ -6,7 +6,7 @@ export interface PrivatePhotos {
 const SALT_BYTES = 16;
 const IV_BYTES = 12;
 const PBKDF2_ITERATIONS = 600_000;
-const ENTRY_COMMAND_HASH = 'A72rFNbrJuGU1cwYxS06Y1pLdDdH79wDGzoag0OpkYw=';
+const ENTRY_COMMAND_HASH = 'DxEq8KBBjE/YdVqU57NsLJKApEXv5i2rfayrrIBgSLc=';
 
 export async function matchesPrivatePhotoCommand(command: string): Promise<boolean> {
   const subtle = globalThis.crypto?.subtle;
@@ -16,16 +16,17 @@ export async function matchesPrivatePhotoCommand(command: string): Promise<boole
   return btoa(String.fromCharCode(...new Uint8Array(hash))) === ENTRY_COMMAND_HASH;
 }
 
-export async function decryptPrivatePhotos(password: string): Promise<PrivatePhotos | null> {
+export async function decryptPrivatePhotos(command: string, password: string): Promise<PrivatePhotos | null> {
   const subtle = globalThis.crypto?.subtle;
   if (!subtle) throw new Error('Open the portfolio over HTTPS to unlock photos.');
 
-  const response = await fetch('./private-photos.bin');
+  const response = await fetch('./private-photos.bin?v=2');
   if (!response.ok) throw new Error('Could not load the encrypted photos. Try again.');
   const bundle = await response.arrayBuffer();
   const ciphertextOffset = SALT_BYTES + IV_BYTES;
+  const credentials = new TextEncoder().encode(JSON.stringify([command, password]));
   const passwordKey = await subtle.importKey(
-    'raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey'],
+    'raw', credentials, 'PBKDF2', false, ['deriveKey'],
   );
   const key = await subtle.deriveKey(
     { name: 'PBKDF2', hash: 'SHA-256', salt: bundle.slice(0, SALT_BYTES), iterations: PBKDF2_ITERATIONS },

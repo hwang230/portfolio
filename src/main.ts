@@ -64,9 +64,9 @@ async function bootstrap(): Promise<void> {
     privatePhotos = photos;
   };
 
-  const unlockPhotos = async (password: string): Promise<boolean> => {
+  const unlockPhotos = async (command: string, password: string): Promise<boolean> => {
     const attempt = ++unlockAttempt;
-    const photos = await decryptPrivatePhotos(password);
+    const photos = await decryptPrivatePhotos(command, password);
     if (attempt !== unlockAttempt) {
       if (photos) releasePrivatePhotos(photos);
       throw new Error('Photo unlock canceled.');

@@ -28,7 +28,7 @@ export function createDesktop(opts: {
   reducedMotion: boolean;
   onExit: () => void;
   onRouteChange: (openId: string | null) => void;
-  onUnlockPhotos: (password: string) => Promise<boolean>;
+  onUnlockPhotos: (command: string, password: string) => Promise<boolean>;
   onLockPhotos: () => boolean;
 }): DesktopController {
   const shell = document.createElement('div');

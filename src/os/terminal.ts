@@ -4,7 +4,7 @@ import { matchesPrivatePhotoCommand } from '../private-photos';
 export interface TerminalOptions {
   onOpen: (id: string) => void;
   onExit: () => void;
-  onUnlockPhotos: (password: string) => Promise<boolean>;
+  onUnlockPhotos: (command: string, password: string) => Promise<boolean>;
   onLockPhotos: () => boolean;
 }
 
@@ -338,6 +338,7 @@ export function buildTerminalApp(opts: TerminalOptions): HTMLElement {
   const history: string[] = [];
   let histIdx = -1;
   let inputMode: 'command' | 'password' | 'unlocking' = 'command';
+  let privateCommand = '';
 
   const formatPromptPath = (path: string): string => {
     if (path === HOME_PATH) return '~';
@@ -353,6 +354,7 @@ export function buildTerminalApp(opts: TerminalOptions): HTMLElement {
 
   const setInputMode = (mode: typeof inputMode) => {
     inputMode = mode;
+    if (mode === 'command') privateCommand = '';
     input.type = mode === 'command' ? 'text' : 'password';
     input.readOnly = mode === 'unlocking';
     input.setAttribute('aria-label', mode === 'command' ? 'Terminal command input' : 'Photo password');
@@ -1404,13 +1406,16 @@ export function buildTerminalApp(opts: TerminalOptions): HTMLElement {
 
   const runCommand = async (raw: string) => {
     const trimmed = raw.trim();
-    if (/^![0-9a-f]{24}$/.test(trimmed)) {
+    if (/^[a-z][a-z0-9_]*$/.test(trimmed) && !COMMAND_NAMES.includes(trimmed)) {
       input.readOnly = true;
       const matches = await matchesPrivatePhotoCommand(trimmed).finally(() => {
         input.readOnly = false;
       });
       if (matches) {
-        if (!opts.onLockPhotos()) setInputMode('password');
+        if (!opts.onLockPhotos()) {
+          privateCommand = trimmed;
+          setInputMode('password');
+        }
         return;
       }
     }
@@ -1490,7 +1495,7 @@ export function buildTerminalApp(opts: TerminalOptions): HTMLElement {
     } else if (inputMode === 'password' && val) {
       setInputMode('unlocking');
       try {
-        if (await opts.onUnlockPhotos(val)) {
+        if (await opts.onUnlockPhotos(privateCommand, val)) {
           setInputMode('command');
         } else {
           setInputMode('password');
