@@ -68,27 +68,55 @@ export const PHASE_CONFIG: Record<DayPhase, PhasePalette> = {
   },
 };
 
-export function getInitialPhase(): DayPhase {
-  try {
-    const params = new URLSearchParams(window.location.search);
-    const override = params.get('time')?.toLowerCase();
-    if (
-      override === 'dawn' ||
-      override === 'day' ||
-      override === 'dusk' ||
-      override === 'night'
-    ) {
-      return override;
-    }
-  } catch {
-    // ignore URL errors
+export function getPhaseOverride(search: string): DayPhase | null {
+  const override = new URLSearchParams(search).get('time')?.toLowerCase();
+  if (override === 'dawn' || override === 'day' || override === 'dusk' || override === 'night') {
+    return override;
   }
+  return null;
+}
 
-  const h = new Date().getHours();
-  if (h >= 5 && h < 8) return 'dawn';
-  if (h >= 8 && h < 17) return 'day';
-  if (h >= 17 && h < 20) return 'dusk';
-  return 'night';
+const RADIANS_PER_DEGREE = Math.PI / 180;
+const MONTREAL_LATITUDE = 45.5019 * RADIANS_PER_DEGREE;
+const MONTREAL_LONGITUDE = -73.5674;
+const SUNRISE_ELEVATION = -0.833 * RADIANS_PER_DEGREE;
+const CIVIL_TWILIGHT_ELEVATION = -6 * RADIANS_PER_DEGREE;
+const MINUTES_PER_DAY = 24 * 60;
+const HALF_DAY_MS = MINUTES_PER_DAY * 60_000 / 2;
+
+// NOAA's approximate solar position equations, evaluated in UTC.
+// https://gml.noaa.gov/grad/solcalc/solareqns.PDF
+export function getMontrealPhase(timestamp: number): DayPhase {
+  const date = new Date(timestamp);
+  const year = date.getUTCFullYear();
+  const yearStart = Date.UTC(year, 0, 1);
+  const yearDuration = Date.UTC(year + 1, 0, 1) - yearStart;
+  const fractionalYear = 2 * Math.PI * (timestamp - yearStart - HALF_DAY_MS) / yearDuration;
+
+  const sinYear = Math.sin(fractionalYear);
+  const cosYear = Math.cos(fractionalYear);
+  const sinTwiceYear = Math.sin(2 * fractionalYear);
+  const cosTwiceYear = Math.cos(2 * fractionalYear);
+  const equationOfTime = 229.18 * (
+    0.000075 + 0.001868 * cosYear - 0.032077 * sinYear
+    - 0.014615 * cosTwiceYear - 0.040849 * sinTwiceYear
+  );
+  const declination = 0.006918 - 0.399912 * cosYear + 0.070257 * sinYear
+    - 0.006758 * cosTwiceYear + 0.000907 * sinTwiceYear
+    - 0.002697 * Math.cos(3 * fractionalYear) + 0.00148 * Math.sin(3 * fractionalYear);
+
+  const utcMinutes = date.getUTCHours() * 60 + date.getUTCMinutes() + date.getUTCSeconds() / 60;
+  const solarMinutes = (
+    utcMinutes + equationOfTime + 4 * MONTREAL_LONGITUDE + MINUTES_PER_DAY
+  ) % MINUTES_PER_DAY;
+  const hourAngle = (solarMinutes / 4 - 180) * RADIANS_PER_DEGREE;
+  const sinElevation = Math.sin(MONTREAL_LATITUDE) * Math.sin(declination)
+    + Math.cos(MONTREAL_LATITUDE) * Math.cos(declination) * Math.cos(hourAngle);
+  const elevation = Math.asin(sinElevation);
+
+  if (elevation >= SUNRISE_ELEVATION) return 'day';
+  if (elevation < CIVIL_TWILIGHT_ELEVATION) return 'night';
+  return hourAngle < 0 ? 'dawn' : 'dusk';
 }
 
 export function nextPhase(current: DayPhase): DayPhase {

@@ -39,6 +39,6 @@ Pick any color from the PICO-8 palette in [`src/engine/palette.ts`](src/engine/p
 
 ## URL Shortcuts
 
-- `#/` — Pixel room start screen (`?time=dawn|day|dusk|night` overrides the window sky)
+- `#/` — Pixel room with a window that follows Montréal daylight. Click the window to preview each phase, or use `?time=dawn|day|dusk|night` to start in a specific phase.
 - `#/desktop` — Jump directly to the HUGH-OS desktop
 - `#/open/<id>` — Open a specific window directly (`qualcomm-noc`, `tsmc-fab`, `robot-hospital`, `riscv-cpu`, `chiplet-noc`, `hwsw-accel`, `systolic`, `os-sim`, `about`, `contact`, `terminal`)

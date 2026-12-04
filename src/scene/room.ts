@@ -7,7 +7,7 @@ import {
   drawCharacter,
   updateCharacter,
 } from './character';
-import { DayPhase, getInitialPhase, nextPhase, PHASE_CONFIG } from './daynight';
+import { DayPhase, getMontrealPhase, getPhaseOverride, nextPhase, PHASE_CONFIG } from './daynight';
 
 export interface RoomController {
   start(): void;
@@ -78,7 +78,7 @@ export function createRoomScene(opts: {
   const windowBtn = document.createElement('button');
   windowBtn.type = 'button';
   windowBtn.className = 'room-window-btn';
-  windowBtn.setAttribute('aria-label', 'Cycle time of day in window');
+  windowBtn.setAttribute('aria-label', 'Cycle time-of-day previews and return to live Montréal time');
   holder.appendChild(windowBtn);
 
   const caption = document.createElement('div');
@@ -96,7 +96,9 @@ export function createRoomScene(opts: {
   const visCtx = canvas.getContext('2d')!;
   const portrait = new Image();
 
-  let phase: DayPhase = getInitialPhase();
+  let phaseOverride = getPhaseOverride(window.location.search);
+  let clockMinute: number | undefined;
+  let clockPhase: DayPhase = 'night';
   let time = 0;
   let hoverMonitor = false;
   let hoverWindow = false;
@@ -190,7 +192,18 @@ export function createRoomScene(opts: {
     }
   }
 
-  function drawWindowProp(ctx: CanvasRenderingContext2D, wb: HitBox): void {
+  function currentPhase(): DayPhase {
+    if (phaseOverride !== null) return phaseOverride;
+
+    const minute = Math.floor(Date.now() / 60_000);
+    if (minute !== clockMinute) {
+      clockPhase = getMontrealPhase(minute * 60_000);
+      clockMinute = minute;
+    }
+    return clockPhase;
+  }
+
+  function drawWindowProp(ctx: CanvasRenderingContext2D, wb: HitBox, phase: DayPhase): void {
     const cfg = PHASE_CONFIG[phase];
     // Window frame
     rect(ctx, wb.x - 2, wb.y - 2, wb.w + 4, wb.h + 4, P.black);
@@ -347,7 +360,7 @@ export function createRoomScene(opts: {
     ctx.drawImage(portrait, x, y, w, h);
   }
 
-  function drawMonitor(ctx: CanvasRenderingContext2D): void {
+  function drawMonitor(ctx: CanvasRenderingContext2D, phase: DayPhase): void {
     const { monitor: m, screen: sc, cx, deskY } = layout;
     const cfg = PHASE_CONFIG[phase];
 
@@ -436,7 +449,7 @@ export function createRoomScene(opts: {
     }
   }
 
-  function drawDeskProps(ctx: CanvasRenderingContext2D): void {
+  function drawDeskProps(ctx: CanvasRenderingContext2D, phase: DayPhase): void {
     const { W, H, cx, deskY } = layout;
     const cfg = PHASE_CONFIG[phase];
 
@@ -573,6 +586,7 @@ export function createRoomScene(opts: {
 
   function render(): void {
     const { W, H, s, cx, deskY, windowBox, shelfX, screen } = layout;
+    const phase = currentPhase();
     const cfg = PHASE_CONFIG[phase];
 
     offCtx.imageSmoothingEnabled = false;
@@ -599,7 +613,7 @@ export function createRoomScene(opts: {
     }
 
     // Window (left) and shelf and portrait (right)
-    if (windowBox) drawWindowProp(offCtx, windowBox);
+    if (windowBox) drawWindowProp(offCtx, windowBox, phase);
     if (shelfX !== null) drawRightWallProps(offCtx, shelfX);
     drawWallPortrait(offCtx);
 
@@ -608,10 +622,10 @@ export function createRoomScene(opts: {
     offCtx.fillRect(0, 0, W, H);
 
     // Monitor (top center)
-    drawMonitor(offCtx);
+    drawMonitor(offCtx, phase);
 
     // Desk & desktop props
-    drawDeskProps(offCtx);
+    drawDeskProps(offCtx, phase);
 
     // Hoodie guy from behind sitting at desk
     drawCharacter(offCtx, cx, deskY, charState, phase === 'night' || phase === 'dusk');
@@ -641,7 +655,7 @@ export function createRoomScene(opts: {
       visCtx.textBaseline = 'bottom';
       visCtx.fillStyle = P.yellow;
       visCtx.fillText(
-        `${cfg.label} (click)`,
+        `${cfg.label} (${phaseOverride === null ? 'live' : 'preview'})`,
         (windowBox.x + windowBox.w / 2) * s,
         (windowBox.y - 4) * s
       );
@@ -685,7 +699,11 @@ export function createRoomScene(opts: {
     render();
   };
   const onWindowClick = () => {
-    phase = nextPhase(phase);
+    if (phaseOverride === null) {
+      phaseOverride = 'dawn';
+    } else {
+      phaseOverride = phaseOverride === 'night' ? null : nextPhase(phaseOverride);
+    }
     render();
   };
 
@@ -763,11 +781,11 @@ export function createRoomScene(opts: {
       }
     },
     setPhase(p: DayPhase) {
-      phase = p;
+      phaseOverride = p;
       render();
     },
     getPhase() {
-      return phase;
+      return currentPhase();
     },
     destroy() {
       loop.stop();
