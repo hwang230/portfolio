@@ -29,7 +29,7 @@ export function createDesktop(opts: {
   onExit: () => void;
   onRouteChange: (openId: string | null) => void;
   onUnlockPhotos: (password: string) => Promise<boolean>;
-  onLockPhotos: () => void;
+  onLockPhotos: () => boolean;
 }): DesktopController {
   const shell = document.createElement('div');
   shell.className = 'os-shell';

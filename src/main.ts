@@ -77,8 +77,10 @@ async function bootstrap(): Promise<void> {
   };
 
   const lockPhotos = () => {
+    const wasUnlocked = privatePhotos !== null;
     unlockAttempt++;
     setPrivatePhotos(null);
+    return wasUnlocked;
   };
 
   const enterDesktop = async (opts: { animate: boolean; openId: string | null; skipBoot: boolean }) => {

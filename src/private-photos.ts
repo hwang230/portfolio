@@ -6,6 +6,15 @@ export interface PrivatePhotos {
 const SALT_BYTES = 16;
 const IV_BYTES = 12;
 const PBKDF2_ITERATIONS = 600_000;
+const ENTRY_COMMAND_HASH = 'A72rFNbrJuGU1cwYxS06Y1pLdDdH79wDGzoag0OpkYw=';
+
+export async function matchesPrivatePhotoCommand(command: string): Promise<boolean> {
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) return false;
+
+  const hash = await subtle.digest('SHA-256', new TextEncoder().encode(command));
+  return btoa(String.fromCharCode(...new Uint8Array(hash))) === ENTRY_COMMAND_HASH;
+}
 
 export async function decryptPrivatePhotos(password: string): Promise<PrivatePhotos | null> {
   const subtle = globalThis.crypto?.subtle;

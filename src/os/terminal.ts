@@ -1,10 +1,11 @@
 import { EDUCATION, ENTRIES, ENTRY_BY_ID, Entry, PROFILE, SKILLS } from '../data/resume';
+import { matchesPrivatePhotoCommand } from '../private-photos';
 
 export interface TerminalOptions {
   onOpen: (id: string) => void;
   onExit: () => void;
   onUnlockPhotos: (password: string) => Promise<boolean>;
-  onLockPhotos: () => void;
+  onLockPhotos: () => boolean;
 }
 
 interface VFile {
@@ -252,7 +253,7 @@ const COMMAND_NAMES = [
   'mkdir', 'touch', 'rm', 'cp', 'mv', 'grep', 'wc', 'head', 'tail', 'find',
   'echo', 'set', 'print', 'source', 'exec', 'memstat', 'framesize',
   'my_ls', 'my_cd', 'my_mkdir', 'my_touch',
-  'env', 'export', 'uname', 'date', 'history', 'whoami', 'neofetch', 'clear', 'quit', 'exit', 'unlock', 'lock',
+  'env', 'export', 'uname', 'date', 'history', 'whoami', 'neofetch', 'clear', 'quit', 'exit',
 ];
 
 function isAlphanum(s: string): boolean {
@@ -784,7 +785,6 @@ export function buildTerminalApp(opts: TerminalOptions): HTMLElement {
       print('  cat, head [-n N], tail [-n N], wc, grep [-i] <pat> [file]');
       print('  mkdir, touch, cp <src> <dst>, mv <src> <dst>, rm [-r] <target>');
       print('  echo, env, export K=V, uname -a, date, whoami, neofetch, history');
-      print('  unlock / lock - show or hide the private photos');
       print('  Operators: cmd1 ; cmd2  |  cmd1 && cmd2  |  cmd1 | cmd2  |  > / >>');
       print('');
       print('PORTED C OS PROJECT (mysh) COMMANDS:', 'is-info');
@@ -1402,12 +1402,17 @@ export function buildTerminalApp(opts: TerminalOptions): HTMLElement {
     }
   };
 
-  const runCommand = (raw: string) => {
+  const runCommand = async (raw: string) => {
     const trimmed = raw.trim();
-    const command = trimmed.toLowerCase();
-    if (/^unlock\b/i.test(trimmed) && command !== 'unlock') {
-      print('Type unlock by itself and enter the password at the prompt.', 'is-info');
-      return;
+    if (/^![0-9a-f]{24}$/.test(trimmed)) {
+      input.readOnly = true;
+      const matches = await matchesPrivatePhotoCommand(trimmed).finally(() => {
+        input.readOnly = false;
+      });
+      if (matches) {
+        if (!opts.onLockPhotos()) setInputMode('password');
+        return;
+      }
     }
     print(`hugh@soc:${formatPromptPath(cwd)}$ ${trimmed}`, 'is-cmd');
     if (!trimmed) return;
@@ -1416,15 +1421,6 @@ export function buildTerminalApp(opts: TerminalOptions): HTMLElement {
     histIdx = history.length;
     schedulerStepGuard = 0;
 
-    if (command === 'unlock') {
-      setInputMode('password');
-      return;
-    }
-    if (command === 'lock') {
-      opts.onLockPhotos();
-      print('Photos locked.', 'is-info');
-      return;
-    }
     executeChainLine(trimmed);
   };
 
@@ -1486,22 +1482,25 @@ export function buildTerminalApp(opts: TerminalOptions): HTMLElement {
 
   inputRow.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (input.readOnly) return;
     const val = input.value;
     input.value = '';
     if (inputMode === 'command') {
-      runCommand(val);
+      await runCommand(val);
     } else if (inputMode === 'password' && val) {
       setInputMode('unlocking');
       try {
         if (await opts.onUnlockPhotos(val)) {
-          print('Photos unlocked. Close Terminal to see the wallpaper.', 'is-info');
+          setInputMode('command');
         } else {
-          print('Incorrect password. Type unlock to try again.', 'is-err');
+          setInputMode('password');
+          prompt.textContent = 'Incorrect password:';
+          input.setAttribute('aria-label', 'Incorrect photo password. Try again');
         }
-      } catch (error) {
-        print(error instanceof Error ? error.message : 'Could not unlock the photos.', 'is-err');
-      } finally {
-        setInputMode('command');
+      } catch {
+        setInputMode('password');
+        prompt.textContent = 'Unlock failed:';
+        input.setAttribute('aria-label', 'Photo unlock failed. Try again');
       }
     }
   });
