@@ -51,15 +51,19 @@ export const EDUCATION = {
 
 export const SKILLS = {
   programming: [
-    'C/C++',
-    'VHDL/Verilog/SystemVerilog',
+    'C',
+    'C++',
+    'VHDL',
+    'Verilog',
+    'SystemVerilog',
     'Python',
     'ARM Assembly',
     'Bash',
     'Tcl',
   ],
   tools: [
-    'SystemC/TLM',
+    'SystemC',
+    'TLM',
     'Quartus',
     'Timeloop',
     'Accelergy',
