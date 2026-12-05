@@ -177,6 +177,8 @@ a:hover {
 .os-bezel {
   position: relative;
   flex: 1;
+  width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -263,6 +265,8 @@ a:hover {
 .desktop-area {
   position: relative;
   flex: 1;
+  width: 100%;
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
   background:
@@ -604,6 +608,8 @@ a:hover {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .entry-layout.is-wide {
@@ -614,6 +620,7 @@ a:hover {
 .entry-stage-col {
   flex: 1 1 auto;
   min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -621,6 +628,8 @@ a:hover {
 
 .entry-info-col {
   flex: 0 0 300px;
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -632,6 +641,38 @@ a:hover {
 .entry-layout:not(.is-wide) .entry-info-col {
   flex: 0 0 auto;
   width: 100%;
+}
+
+.entry-layout.is-game.is-wide .entry-info-col {
+  flex: 0 0 268px;
+}
+
+.game-ctrl-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: rgba(29, 43, 83, 0.55);
+  border: 2px solid var(--p-blue);
+  padding: 8px;
+}
+
+.game-ctrl-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.game-keycap {
+  font-family: var(--font-head);
+  font-size: 8px;
+  color: var(--p-yellow);
+  line-height: 1.4;
+}
+
+.game-keyact {
+  font-size: 17px;
+  color: var(--p-white);
+  line-height: 1.15;
 }
 
 .entry-title {
@@ -685,6 +726,9 @@ a:hover {
 .pixel-stage-wrap {
   position: relative;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -704,6 +748,8 @@ a:hover {
 
 .stage-illustrative-note {
   align-self: flex-end;
+  max-width: 100%;
+  text-align: right;
   font-size: 14px;
   color: var(--p-lavender);
   padding: 2px 4px 0;
@@ -715,6 +761,8 @@ a:hover {
   align-items: center;
   gap: 6px;
   padding: 6px;
+  min-width: 0;
+  max-width: 100%;
   background: rgba(0, 0, 0, 0.65);
   border: 2px solid var(--p-dgray);
 }
@@ -747,6 +795,7 @@ a:hover {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  max-width: 100%;
   background: var(--p-black);
   border: 2px solid var(--p-dgray);
   padding: 3px 7px;
@@ -776,6 +825,7 @@ a:hover {
   border: 2px solid var(--p-blue);
   font-size: 17px;
   padding: 1px 4px;
+  max-width: 100%;
   cursor: pointer;
 }
 
@@ -814,9 +864,10 @@ a:hover {
 
 .folder-item-file {
   font-family: var(--font-head);
-  font-size: 9px;
+  font-size: 8px;
   color: var(--p-lime);
-  word-break: break-all;
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .folder-item-title {

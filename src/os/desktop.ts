@@ -1,5 +1,6 @@
 import { ANIM_REGISTRY } from '../anims/registry';
 import type { AnimInstance } from '../anims/types';
+import { GAME_BY_ID, GAMES, GameEntry } from '../data/games';
 import { ENTRIES, ENTRY_BY_ID, Entry, PROFILE } from '../data/resume';
 import { runBootSequence } from './boot';
 import { buildAboutPage, buildContactPage } from './pages';
@@ -18,6 +19,7 @@ export interface DesktopController {
 const ICONS_SVG: Record<string, string> = {
   folder: `<svg viewBox="0 0 16 16" shape-rendering="crispEdges" class="desktop-icon-glyph"><rect x="1" y="3" width="6" height="2" fill="#FFA300"/><rect x="1" y="5" width="14" height="9" fill="#FFEC27"/><rect x="1" y="5" width="14" height="1" fill="#FFF1E8"/><rect x="1" y="13" width="14" height="1" fill="#AB5236"/><rect x="0" y="3" width="1" height="11" fill="#000"/><rect x="15" y="5" width="1" height="9" fill="#000"/><rect x="1" y="14" width="14" height="1" fill="#000"/></svg>`,
   mlFolder: `<svg viewBox="0 0 16 16" shape-rendering="crispEdges" class="desktop-icon-glyph"><rect x="1" y="3" width="6" height="2" fill="#7E2553"/><rect x="1" y="5" width="14" height="9" fill="#29ADFF"/><rect x="1" y="5" width="14" height="1" fill="#FFF1E8"/><rect x="1" y="13" width="14" height="1" fill="#1D2B53"/><rect x="4" y="8" width="2" height="2" fill="#FFEC27"/><rect x="10" y="7" width="2" height="2" fill="#00E436"/><rect x="10" y="10" width="2" height="2" fill="#FF77A8"/><rect x="6" y="8" width="4" height="1" fill="#FFF1E8"/><rect x="6" y="10" width="4" height="1" fill="#FFF1E8"/><rect x="0" y="3" width="1" height="11" fill="#000"/><rect x="15" y="5" width="1" height="9" fill="#000"/><rect x="1" y="14" width="14" height="1" fill="#000"/></svg>`,
+  gameFolder: `<svg viewBox="0 0 16 16" shape-rendering="crispEdges" class="desktop-icon-glyph"><rect x="1" y="3" width="6" height="2" fill="#008751"/><rect x="1" y="5" width="14" height="9" fill="#00E436"/><rect x="1" y="5" width="14" height="1" fill="#FFF1E8"/><rect x="1" y="13" width="14" height="1" fill="#008751"/><rect x="4" y="8" width="1" height="3" fill="#000"/><rect x="3" y="9" width="3" height="1" fill="#000"/><rect x="10" y="9" width="1" height="1" fill="#FF004D"/><rect x="12" y="8" width="1" height="1" fill="#FFEC27"/><rect x="0" y="3" width="1" height="11" fill="#000"/><rect x="15" y="5" width="1" height="9" fill="#000"/><rect x="1" y="14" width="14" height="1" fill="#000"/></svg>`,
   doc: `<svg viewBox="0 0 16 16" shape-rendering="crispEdges" class="desktop-icon-glyph"><rect x="3" y="1" width="8" height="14" fill="#FFF1E8"/><rect x="11" y="3" width="2" height="12" fill="#FFF1E8"/><rect x="10" y="1" width="3" height="3" fill="#C2C3C7"/><rect x="5" y="5" width="6" height="1" fill="#1D2B53"/><rect x="5" y="7" width="6" height="1" fill="#1D2B53"/><rect x="5" y="9" width="5" height="1" fill="#29ADFF"/><rect x="5" y="11" width="4" height="1" fill="#1D2B53"/><rect x="2" y="1" width="1" height="14" fill="#000"/><rect x="13" y="3" width="1" height="12" fill="#000"/><rect x="3" y="15" width="10" height="1" fill="#000"/></svg>`,
   mail: `<svg viewBox="0 0 16 16" shape-rendering="crispEdges" class="desktop-icon-glyph"><rect x="1" y="3" width="14" height="10" fill="#29ADFF"/><rect x="2" y="4" width="12" height="8" fill="#FFF1E8"/><rect x="2" y="4" width="2" height="2" fill="#29ADFF"/><rect x="4" y="6" width="2" height="2" fill="#29ADFF"/><rect x="6" y="8" width="4" height="1" fill="#29ADFF"/><rect x="10" y="6" width="2" height="2" fill="#29ADFF"/><rect x="12" y="4" width="2" height="2" fill="#29ADFF"/><rect x="1" y="2" width="14" height="1" fill="#000"/><rect x="1" y="13" width="14" height="1" fill="#000"/></svg>`,
   term: `<svg viewBox="0 0 16 16" shape-rendering="crispEdges" class="desktop-icon-glyph"><rect x="1" y="2" width="14" height="12" fill="#000"/><rect x="2" y="3" width="12" height="10" fill="#1D2B53"/><rect x="3" y="4" width="10" height="8" fill="#000"/><rect x="4" y="6" width="1" height="1" fill="#00E436"/><rect x="5" y="7" width="1" height="1" fill="#00E436"/><rect x="4" y="8" width="1" height="1" fill="#00E436"/><rect x="7" y="8" width="3" height="1" fill="#FFEC27"/></svg>`,
@@ -149,26 +151,55 @@ export function createDesktop(opts: {
   addIcon('EXPERIENCE/', 'folder', () => openFolder('experience'));
   addIcon('PROJECTS/', 'folder', () => openFolder('projects'));
   addIcon('ML_LAB/', 'mlFolder', () => openFolder('ml-lab'));
+  addIcon('GAMES/', 'gameFolder', () => openFolder('games'));
   addIcon('ABOUT.TXT', 'doc', () => openItem('about'));
   addIcon('CONTACT.EXE', 'mail', () => openItem('contact'));
   addIcon('TERMINAL', 'term', () => openItem('terminal'));
 
-  function openFolder(kind: 'experience' | 'projects' | 'ml-lab'): void {
+  function openFolder(kind: 'experience' | 'projects' | 'ml-lab' | 'games'): void {
     const winId = `folder:${kind}`;
     const existing = wm.get(winId);
     if (existing) {
       existing.focus();
       return;
     }
+
+    const grid = document.createElement('div');
+    grid.className = 'folder-grid';
+
+    if (kind === 'games') {
+      for (const game of GAMES) {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'folder-item';
+        card.innerHTML = `
+          <div class="folder-item-head">
+            ${ICONS_SVG.chip}
+            <span class="folder-item-file">${game.fileName}</span>
+          </div>
+          <div class="folder-item-title">${game.title}</div>
+          <div class="folder-item-sub">${game.subtitle}</div>
+        `;
+        card.addEventListener('click', () => openItem(game.id));
+        grid.appendChild(card);
+      }
+
+      wm.open({
+        id: winId,
+        title: 'GAMES/',
+        width: 680,
+        height: 440,
+        content: grid,
+      });
+      return;
+    }
+
     const items =
       kind === 'experience'
         ? ENTRIES.filter((e) => e.kind === 'experience' || e.kind === 'research')
         : kind === 'ml-lab'
         ? ENTRIES.filter((e) => e.kind === 'ml')
         : ENTRIES.filter((e) => e.kind === 'project');
-
-    const grid = document.createElement('div');
-    grid.className = 'folder-grid';
 
     for (const entry of items) {
       const card = document.createElement('button');
@@ -276,6 +307,92 @@ export function createDesktop(opts: {
     }
   }
 
+  function openGameWindow(game: GameEntry): void {
+    const existing = wm.get(game.id);
+    if (existing) {
+      existing.focus();
+      return;
+    }
+
+    const layout = document.createElement('div');
+    layout.className = 'entry-layout is-game';
+
+    const stageCol = document.createElement('div');
+    stageCol.className = 'entry-stage-col';
+    stageCol.innerHTML = `<div style="padding:12px;color:var(--p-yellow);font-family:var(--font-head);font-size:10px;">Loading ${game.fileName}...</div>`;
+
+    const infoCol = document.createElement('aside');
+    infoCol.className = 'entry-info-col';
+
+    const controlsHtml = game.controls
+      .map(
+        (c) =>
+          `<div class="game-ctrl-row"><span class="game-keycap">${c.key}</span><span class="game-keyact">${c.action}</span></div>`
+      )
+      .join('');
+    const highlightsHtml = game.highlights.map((h) => `<li>${h}</li>`).join('');
+    const tagsHtml = game.tags.map((t) => `<span class="entry-tag">${t}</span>`).join('');
+
+    infoCol.innerHTML = `
+      <h2 class="entry-title">${game.title}</h2>
+      <p class="entry-meta">${game.subtitle}</p>
+      <div class="game-ctrl-list">${controlsHtml}</div>
+      <ul class="entry-bullets">${highlightsHtml}</ul>
+      <div class="entry-tags">${tagsHtml}</div>
+      <div class="entry-hint">TIP: ${game.hint}</div>
+    `;
+
+    layout.append(stageCol, infoCol);
+
+    let anim: AnimInstance | null = null;
+    let closed = false;
+    let minimized = false;
+
+    const win = wm.open({
+      id: game.id,
+      title: game.fileName,
+      width: Math.min(1140, window.innerWidth - 36),
+      height: Math.min(720, window.innerHeight - 78),
+      content: layout,
+      onMinimizeChange(min) {
+        minimized = min;
+        if (!anim) return;
+        if (min) anim.stop();
+        else anim.start();
+      },
+      onClose() {
+        closed = true;
+        ro.disconnect();
+        if (anim) {
+          anim.destroy();
+          anim = null;
+        }
+      },
+    });
+
+    const syncWide = () => {
+      layout.classList.toggle('is-wide', win.el.clientWidth > 900);
+    };
+    const ro = new ResizeObserver(syncWide);
+    ro.observe(win.el);
+    syncWide();
+
+    const loader = ANIM_REGISTRY[game.id];
+    if (loader) {
+      loader()
+        .then((mod) => {
+          if (closed) return;
+          stageCol.innerHTML = '';
+          anim = mod.default(stageCol, { reducedMotion: opts.reducedMotion });
+          if (!minimized) anim.start();
+        })
+        .catch((err) => {
+          if (closed) return;
+          stageCol.innerHTML = `<div style="color:var(--p-red);padding:12px;">Failed to load game: ${String(err)}</div>`;
+        });
+    }
+  }
+
   function openItem(id: string): void {
     if (id === 'about') {
       wm.open({
@@ -317,8 +434,13 @@ export function createDesktop(opts: {
       });
       return;
     }
-    if (id === 'experience' || id === 'projects' || id === 'ml-lab') {
+    if (id === 'experience' || id === 'projects' || id === 'ml-lab' || id === 'games') {
       openFolder(id);
+      return;
+    }
+    const game = GAME_BY_ID[id];
+    if (game) {
+      openGameWindow(game);
       return;
     }
     const entry = ENTRY_BY_ID[id];

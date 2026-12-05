@@ -1,3 +1,4 @@
+import { GAME_BY_ID, GAMES } from '../data/games';
 import { EDUCATION, ENTRIES, ENTRY_BY_ID, Entry, PROFILE, SKILLS } from '../data/resume';
 import { resolvePrivatePhotoCommand } from '../private-photos';
 
@@ -90,6 +91,7 @@ function buildVirtualFS(): VDir {
   const expDir = mkDir('experience', true, 'experience');
   const projDir = mkDir('projects', true, 'projects');
   const mlDir = mkDir('ml_lab', true, 'ml-lab');
+  const gamesDir = mkDir('games', true, 'games');
   const scriptsDir = mkDir('scripts', false);
   const binDir = mkDir('bin');
   const etcDir = mkDir('etc');
@@ -101,6 +103,7 @@ function buildVirtualFS(): VDir {
   addNode(hugh, expDir);
   addNode(hugh, projDir);
   addNode(hugh, mlDir);
+  addNode(hugh, gamesDir);
   addNode(hugh, scriptsDir);
 
   for (const e of ENTRIES) {
@@ -112,6 +115,23 @@ function buildVirtualFS(): VDir {
       openId: e.id,
       readonly: true,
       content: formatEntryCard(e),
+    });
+  }
+
+  for (const g of GAMES) {
+    const ctrls = g.controls.map((c) => `  ${c.key}: ${c.action}`).join('\n');
+    addNode(gamesDir, {
+      kind: 'file',
+      name: g.fileName,
+      executable: true,
+      openId: g.id,
+      readonly: true,
+      content: [
+        `[${g.fileName}] ${g.title} — ${g.subtitle}`,
+        'Controls:',
+        ctrls,
+        `  Run "open ${g.id}" or "./${g.fileName}" to launch.`,
+      ].join('\n'),
     });
   }
 
@@ -1234,18 +1254,25 @@ export function buildTerminalApp(opts: TerminalOptions): HTMLElement {
       } else if (lower === 'contact' || lower === 'contact.exe' || lower === 'contact.txt') {
         print('Opening CONTACT.EXE...', 'is-info');
         opts.onOpen('contact');
-      } else if (lower === 'experience' || lower === 'projects') {
+      } else if (lower === 'experience' || lower === 'projects' || lower === 'games') {
         print(`Opening ${lower.toUpperCase()}/...`, 'is-info');
         opts.onOpen(lower);
       } else if (lower === 'ml_lab' || lower === 'ml-lab') {
         print('Opening ML_LAB/...', 'is-info');
         opts.onOpen('ml-lab');
+      } else if (GAME_BY_ID[lower]) {
+        print(`Launching ${GAME_BY_ID[lower].fileName}...`, 'is-info');
+        opts.onOpen(lower);
       } else if (ENTRY_BY_ID[lower]) {
         print(`Launching ${ENTRY_BY_ID[lower].fileName}...`, 'is-info');
         opts.onOpen(lower);
       } else {
         const byFile = ENTRIES.find((e) => e.fileName.toLowerCase() === lower);
-        if (byFile) {
+        const gameByFile = GAMES.find((g) => g.fileName.toLowerCase() === lower);
+        if (gameByFile) {
+          print(`Launching ${gameByFile.fileName}...`, 'is-info');
+          opts.onOpen(gameByFile.id);
+        } else if (byFile) {
           print(`Launching ${byFile.fileName}...`, 'is-info');
           opts.onOpen(byFile.id);
         } else {

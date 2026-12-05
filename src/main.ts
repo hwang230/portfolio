@@ -1,4 +1,5 @@
 import './styles.css';
+import { GAME_BY_ID } from './data/games';
 import { ENTRY_BY_ID } from './data/resume';
 import { createDesktop } from './os/desktop';
 import { decryptPrivatePhotos, PrivatePhotos, releasePrivatePhotos } from './private-photos';
@@ -24,6 +25,8 @@ function parseHash(): { view: 'room' | 'desktop'; openId: string | null } {
       id === 'experience' ||
       id === 'projects' ||
       id === 'ml-lab' ||
+      id === 'games' ||
+      GAME_BY_ID[id] ||
       ENTRY_BY_ID[id]
     ) {
       return { view: 'desktop', openId: id };
