@@ -89,6 +89,7 @@ function buildVirtualFS(): VDir {
   const hugh = mkDir('hugh', false);
   const expDir = mkDir('experience', true, 'experience');
   const projDir = mkDir('projects', true, 'projects');
+  const mlDir = mkDir('ml_lab', true, 'ml-lab');
   const scriptsDir = mkDir('scripts', false);
   const binDir = mkDir('bin');
   const etcDir = mkDir('etc');
@@ -99,10 +100,11 @@ function buildVirtualFS(): VDir {
   addNode(home, hugh);
   addNode(hugh, expDir);
   addNode(hugh, projDir);
+  addNode(hugh, mlDir);
   addNode(hugh, scriptsDir);
 
   for (const e of ENTRIES) {
-    const targetDir = e.kind === 'project' ? projDir : expDir;
+    const targetDir = e.kind === 'ml' ? mlDir : e.kind === 'project' ? projDir : expDir;
     addNode(targetDir, {
       kind: 'file',
       name: e.fileName,
@@ -1235,6 +1237,9 @@ export function buildTerminalApp(opts: TerminalOptions): HTMLElement {
       } else if (lower === 'experience' || lower === 'projects') {
         print(`Opening ${lower.toUpperCase()}/...`, 'is-info');
         opts.onOpen(lower);
+      } else if (lower === 'ml_lab' || lower === 'ml-lab') {
+        print('Opening ML_LAB/...', 'is-info');
+        opts.onOpen('ml-lab');
       } else if (ENTRY_BY_ID[lower]) {
         print(`Launching ${ENTRY_BY_ID[lower].fileName}...`, 'is-info');
         opts.onOpen(lower);

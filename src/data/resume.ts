@@ -1,6 +1,6 @@
 export interface Entry {
   id: string;
-  kind: 'experience' | 'research' | 'project';
+  kind: 'experience' | 'research' | 'project' | 'ml';
   title: string;
   org?: string;
   role?: string;
@@ -180,6 +180,38 @@ export const ENTRIES: Entry[] = [
     tags: ['C', 'FCFS/SJF/RR/Aging', 'Demand Paging', 'LRU'],
     hint: 'Switch between Scheduler (pick policy, quantum, add processes) and Paging (step references, change frame count, watch LRU evictions).',
     fileName: 'os_kernel.exe',
+  },
+  {
+    id: 'ml-vision',
+    kind: 'ml',
+    title: 'Image Classification: Scratch MLP, CNN & ResNet-18',
+    org: 'McGill University — COMP 551 Report 3',
+    dates: 'Fall 2025',
+    bullets: [
+      'Implemented a from-scratch NumPy MLP, a 2-layer PyTorch CNN (32→64 channels, FC-256), and ImageNet transfer learning (ResNet-18, DenseNet-121) on 70,000 28×28 FashionMNIST images across 10 garment classes.',
+      'Quantified MLP ablations across depth (0/1/2 hidden layers: 84.40% → 87.89% → 88.48%), activations (Leaky-ReLU 89.46% vs. Tanh 88.87% vs. ReLU 88.48%), L1/L2 regularization (88.74%/88.77%), normalization (88.48% vs. 86.30% unnormalized), and aggressive augmentation (81.72%).',
+      'Demonstrated spatial inductive bias gains with PyTorch CNN (92.12% test accuracy; 93.08% with Dropout; tightest generalization gap with data augmentation at 91.67%).',
+      'Showed that freezing ResNet-18’s RGB backbone underperforms on grayscale FashionMNIST (70.85%, 195s/epoch), whereas full fine-tuning with Adam reaches 94.64% test accuracy (vs. 91.42% SGD+momentum and 93.10% DenseNet-121).',
+    ],
+    tags: ['PyTorch', 'NumPy', 'CNN', 'ResNet-18', 'DenseNet-121', 'FashionMNIST'],
+    hint: 'ARCH tab: switch Scratch MLP, 2-Layer CNN, and ResNet-18, click the 28×28 garment, and toggle Dropout / Fine-Tuning. EXPERIMENTS tab: explore all Report 3 accuracy, ablation, and overfitting studies.',
+    fileName: 'vision_cnn.exe',
+  },
+  {
+    id: 'ml-nlp',
+    kind: 'ml',
+    title: 'Hierarchical Text Classification: GloVe LSTM vs. BERT',
+    org: 'McGill University — COMP 551 Report 4',
+    dates: 'Fall 2025',
+    bullets: [
+      'Built hierarchical scientific-abstract classifiers on Web of Science (WOS-11967) across 7 coarse domains (L1) and 33 fine-grained subfields (L2), comparing a unidirectional GloVe-100d LSTM (128 hidden, 0.25 dropout, 350 tokens) against fine-tuned bert-base-uncased (12L×12H, 256 WordPiece tokens).',
+      'Fine-tuned BERT outperformed GloVe-LSTM on both levels — L1: 92.77% vs. 90.69% (+2.08%) and L2: 86.47% vs. 81.33% (+5.14%) — with the largest gain on fine-grained 33-class classification.',
+      'Analyzed last-layer [CLS] self-attention matrices, showing sharp domain-keyword spikes (e.g., "ethernet", "vision", subword pairs "local"+"##ization") on correct predictions vs. flat or cross-domain lexical cues on misclassifications.',
+      'Designed a shared-encoder Multi-Headed joint L1+L2 LSTM (86.97% L1 / 77.49% L2, revealing conflicting task gradients) and evaluated scaling across WOS-5736 (94.16%/85.19%) and WOS-46985 (88.76%/73.85%).',
+    ],
+    tags: ['PyTorch', 'BERT', 'Transformers', 'LSTM', 'GloVe', 'Self-Attention'],
+    hint: 'ARCH/ATTN tab: compare BERT [CLS] self-attention arcs (Correct vs. Misclassified L1/L2 snippets), sequential LSTM memory, and Multi-Head gradient conflict. EXPERIMENTS tab: view WOS-11967, dataset-scale, and convergence results.',
+    fileName: 'nlp_bert_wos.exe',
   },
 ];
 

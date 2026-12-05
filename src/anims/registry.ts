@@ -7,6 +7,8 @@ export const ANIM_REGISTRY: Record<string, () => Promise<{ default: AnimFactory 
   'riscv-cpu': () => import('./riscv-cpu'),
   'chiplet-noc': () => import('./chiplet-noc'),
   'hwsw-accel': () => import('./hwsw-accel'),
-  'systolic': () => import('./systolic'),
+  systolic: () => import('./systolic'),
   'os-sim': () => import('./os-sim'),
+  'ml-vision': () => import('./ml-vision'),
+  'ml-nlp': () => import('./ml-nlp'),
 };

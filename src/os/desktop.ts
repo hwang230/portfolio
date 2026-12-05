@@ -17,6 +17,7 @@ export interface DesktopController {
 
 const ICONS_SVG: Record<string, string> = {
   folder: `<svg viewBox="0 0 16 16" shape-rendering="crispEdges" class="desktop-icon-glyph"><rect x="1" y="3" width="6" height="2" fill="#FFA300"/><rect x="1" y="5" width="14" height="9" fill="#FFEC27"/><rect x="1" y="5" width="14" height="1" fill="#FFF1E8"/><rect x="1" y="13" width="14" height="1" fill="#AB5236"/><rect x="0" y="3" width="1" height="11" fill="#000"/><rect x="15" y="5" width="1" height="9" fill="#000"/><rect x="1" y="14" width="14" height="1" fill="#000"/></svg>`,
+  mlFolder: `<svg viewBox="0 0 16 16" shape-rendering="crispEdges" class="desktop-icon-glyph"><rect x="1" y="3" width="6" height="2" fill="#7E2553"/><rect x="1" y="5" width="14" height="9" fill="#29ADFF"/><rect x="1" y="5" width="14" height="1" fill="#FFF1E8"/><rect x="1" y="13" width="14" height="1" fill="#1D2B53"/><rect x="4" y="8" width="2" height="2" fill="#FFEC27"/><rect x="10" y="7" width="2" height="2" fill="#00E436"/><rect x="10" y="10" width="2" height="2" fill="#FF77A8"/><rect x="6" y="8" width="4" height="1" fill="#FFF1E8"/><rect x="6" y="10" width="4" height="1" fill="#FFF1E8"/><rect x="0" y="3" width="1" height="11" fill="#000"/><rect x="15" y="5" width="1" height="9" fill="#000"/><rect x="1" y="14" width="14" height="1" fill="#000"/></svg>`,
   doc: `<svg viewBox="0 0 16 16" shape-rendering="crispEdges" class="desktop-icon-glyph"><rect x="3" y="1" width="8" height="14" fill="#FFF1E8"/><rect x="11" y="3" width="2" height="12" fill="#FFF1E8"/><rect x="10" y="1" width="3" height="3" fill="#C2C3C7"/><rect x="5" y="5" width="6" height="1" fill="#1D2B53"/><rect x="5" y="7" width="6" height="1" fill="#1D2B53"/><rect x="5" y="9" width="5" height="1" fill="#29ADFF"/><rect x="5" y="11" width="4" height="1" fill="#1D2B53"/><rect x="2" y="1" width="1" height="14" fill="#000"/><rect x="13" y="3" width="1" height="12" fill="#000"/><rect x="3" y="15" width="10" height="1" fill="#000"/></svg>`,
   mail: `<svg viewBox="0 0 16 16" shape-rendering="crispEdges" class="desktop-icon-glyph"><rect x="1" y="3" width="14" height="10" fill="#29ADFF"/><rect x="2" y="4" width="12" height="8" fill="#FFF1E8"/><rect x="2" y="4" width="2" height="2" fill="#29ADFF"/><rect x="4" y="6" width="2" height="2" fill="#29ADFF"/><rect x="6" y="8" width="4" height="1" fill="#29ADFF"/><rect x="10" y="6" width="2" height="2" fill="#29ADFF"/><rect x="12" y="4" width="2" height="2" fill="#29ADFF"/><rect x="1" y="2" width="14" height="1" fill="#000"/><rect x="1" y="13" width="14" height="1" fill="#000"/></svg>`,
   term: `<svg viewBox="0 0 16 16" shape-rendering="crispEdges" class="desktop-icon-glyph"><rect x="1" y="2" width="14" height="12" fill="#000"/><rect x="2" y="3" width="12" height="10" fill="#1D2B53"/><rect x="3" y="4" width="10" height="8" fill="#000"/><rect x="4" y="6" width="1" height="1" fill="#00E436"/><rect x="5" y="7" width="1" height="1" fill="#00E436"/><rect x="4" y="8" width="1" height="1" fill="#00E436"/><rect x="7" y="8" width="3" height="1" fill="#FFEC27"/></svg>`,
@@ -147,11 +148,12 @@ export function createDesktop(opts: {
 
   addIcon('EXPERIENCE/', 'folder', () => openFolder('experience'));
   addIcon('PROJECTS/', 'folder', () => openFolder('projects'));
+  addIcon('ML_LAB/', 'mlFolder', () => openFolder('ml-lab'));
   addIcon('ABOUT.TXT', 'doc', () => openItem('about'));
   addIcon('CONTACT.EXE', 'mail', () => openItem('contact'));
   addIcon('TERMINAL', 'term', () => openItem('terminal'));
 
-  function openFolder(kind: 'experience' | 'projects'): void {
+  function openFolder(kind: 'experience' | 'projects' | 'ml-lab'): void {
     const winId = `folder:${kind}`;
     const existing = wm.get(winId);
     if (existing) {
@@ -161,6 +163,8 @@ export function createDesktop(opts: {
     const items =
       kind === 'experience'
         ? ENTRIES.filter((e) => e.kind === 'experience' || e.kind === 'research')
+        : kind === 'ml-lab'
+        ? ENTRIES.filter((e) => e.kind === 'ml')
         : ENTRIES.filter((e) => e.kind === 'project');
 
     const grid = document.createElement('div');
@@ -185,7 +189,7 @@ export function createDesktop(opts: {
 
     wm.open({
       id: winId,
-      title: kind === 'experience' ? 'EXPERIENCE/' : 'PROJECTS/',
+      title: kind === 'experience' ? 'EXPERIENCE/' : kind === 'ml-lab' ? 'ML_LAB/' : 'PROJECTS/',
       width: 680,
       height: 440,
       content: grid,
@@ -313,7 +317,7 @@ export function createDesktop(opts: {
       });
       return;
     }
-    if (id === 'experience' || id === 'projects') {
+    if (id === 'experience' || id === 'projects' || id === 'ml-lab') {
       openFolder(id);
       return;
     }

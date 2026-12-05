@@ -23,6 +23,7 @@ function parseHash(): { view: 'room' | 'desktop'; openId: string | null } {
       id === 'terminal' ||
       id === 'experience' ||
       id === 'projects' ||
+      id === 'ml-lab' ||
       ENTRY_BY_ID[id]
     ) {
       return { view: 'desktop', openId: id };
